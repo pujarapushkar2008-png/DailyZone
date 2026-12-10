@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F3E9DC" id="metaThemeColor">
+  <meta name="description" content="DailyZone — a rich Beige & Burgundy personal to-do, habits, and focus PWA.">
+  <title>DailyZone</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;1,9..144,600&family=Inter:wght@400;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;1,9..144,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem('dailyzone_theme_mode') || 'light';
+        var resolved = mode === 'auto'
+          ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : (mode === 'dark' ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', resolved);
+        var meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#14070B' : '#F3E9DC');
+      } catch (e) {}
+    })();
+  </script>
+  <script src="./js/perf.js" onerror="this.onerror=null;this.src='./perf.js'"></script>
+  <!-- Critical above-the-fold CSS for instant FCP -->
+  <style>
+    :root{--bg:#F3E9DC;--bg-2:#EADBC7;--surface:#FAF3E8;--ink:#2E1218;--burgundy:#6D1F2F;--gold:#C9A66B}
+    [data-theme="dark"]{--bg:#14070B;--bg-2:#1B0A10;--surface:#220F15;--ink:#F6E9DD;--burgundy:#B23A4F;--gold:#D8B77A}
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0;padding:0;min-height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink)}
+    body{display:flex;justify-content:center;align-items:stretch;min-height:100dvh;overflow-x:hidden}
+    .app-shell{position:relative;z-index:2;width:100%;max-width:420px;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+    .app-header{height:58px;padding:0 14px;display:flex;align-items:center;justify-content:space-between}
+    .app-main{flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 15px 154px}
+    .hero-3d-stage{position:relative;width:100%;height:204px;border-radius:20px;overflow:hidden}
+    [hidden]{display:none!important}
+  </style>
+  <link rel="preload" href="./styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="./styles.css"></noscript>
+</head>
+<body>
+  <!-- Lightweight Living Background (2 Pre-blurred gradient layers + 0.5x particles) -->
+  <div class="living-bg" aria-hidden="true">
+    <div class="bg-grad-layer bg-grad-a"></div>
+    <div class="bg-grad-layer bg-grad-b"></div>
+    <canvas class="bg-particles" id="bgParticlesCanvas"></canvas>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <header class="app-header" id="appHeader">
+      <div class="header-brand">
+        <div class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8L12 3Z"></path>
+          </svg>
+        </div>
+        <span class="brand-name">DailyZone</span>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="live-focus-pill" id="liveFocusPill" hidden aria-label="Focus session running, open timer">
+          <span class="live-pulse-dot" aria-hidden="true"></span>
+          <span id="liveFocusTimeText">25:00</span>
+        </button>
+
+        <button type="button" class="icon-btn magnetic-btn" id="openPomodoroBtn" aria-label="Open Focus Pomodoro timer" title="Focus / Pomodoro">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 1.5"></path><path d="M9 2h6"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn magnetic-btn" id="openSettingsBtn" aria-label="Open settings and backup" title="Settings &amp; Backup">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn magnetic-btn" id="themeQuickToggleBtn" aria-label="Switch theme" title="Switch Beige & Burgundy / Wine Noir">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main" id="appMain">
+      <!-- ================= TAB 1: TODAY ================= -->
+      <section class="tab-view" id="view-today" role="tabpanel" aria-labelledby="tab-today">
+        <div class="hero-showcase stagger-item" id="heroShowcase">
+          <div class="hero-3d-stage">
+            <canvas class="three-canvas" id="hero3dCanvas" aria-label="Interactive 3D daily progress sculpture" hidden></canvas>
+            <div class="three-fallback" id="hero3dFallback">
+              <svg class="fallback-svg-hero" viewBox="0 0 220 180" fill="none" aria-hidden="true">
+                <defs>
+                  <radialGradient id="fbBurg" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#C45B6A"></stop><stop offset="55%" stop-color="#6D1F2F"></stop><stop offset="100%" stop-color="#3A0B15"></stop>
+                  </radialGradient>
+                  <linearGradient id="fbCream" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FAF3E8"></stop><stop offset="100%" stop-color="#DFCBB2"></stop>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="110" cy="155" rx="66" ry="10" fill="#4A0F1D" fill-opacity="0.16"></ellipse>
+                <ellipse cx="104" cy="92" rx="64" ry="22" transform="rotate(-18 104 92)" stroke="#C9A66B" stroke-width="6"></ellipse>
+                <circle cx="102" cy="90" r="38" fill="url(#fbBurg)"></circle>
+                <ellipse cx="89" cy="75" rx="12" ry="7" transform="rotate(-25 89 75)" fill="#FAF3E8" fill-opacity="0.35"></ellipse>
+                <rect x="136" y="72" width="34" height="34" rx="10" transform="rotate(16 153 89)" fill="url(#fbCream)" stroke="#FFFFFF" stroke-opacity="0.7"></rect>
+              </svg>
+            </div>
+
+            <div class="hero-overlay-top">
+              <span class="micro-label" id="todayDate">THURSDAY · DEC 3</span>
+              <button type="button" class="hero-focus-chip magnetic-btn" id="heroFocusBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <span>Focus / Pomodoro</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-bottom-row">
+            <div class="hero-text-col">
+              <h1 class="hero-greeting word-reveal-heading" id="todayGreeting">Good morning</h1>
+              <p class="hero-sub" id="todaySummaryText">0 tasks · 0 habits</p>
+            </div>
+
+            <div class="hero-ring-float" role="img" id="progressRingWrap" aria-label="Daily progress: 0 of 0 done">
+              <div class="progress-ring-bezel" id="progressRingBezel">
+                <svg class="progress-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="ringBurgundyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#8C2F3F"></stop><stop offset="55%" stop-color="#6D1F2F"></stop><stop offset="100%" stop-color="#C45B6A"></stop>
+                    </linearGradient>
+                  </defs>
+                  <circle class="ring-track" cx="60" cy="60" r="46" stroke-width="10" fill="none"></circle>
+                  <circle class="ring-progress" id="todayProgressArc" cx="60" cy="60" r="46" stroke="url(#ringBurgundyGrad)" stroke-width="10" stroke-linecap="round" fill="none" stroke-dasharray="289.027" stroke-dashoffset="289.027" transform="rotate(-90 60 60)"></circle>
+                </svg>
+                <div class="progress-ring-center">
+                  <span class="ring-pct" id="ringPctText">0%</span>
+                  <span class="ring-count" id="ringCountText">0 / 0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="week-strip stagger-item" id="weekStrip" role="group" aria-label="This week"></div>
+
+        <div class="quick-stats-row stagger-item">
+          <div class="stat-glass-chip">
+            <span class="stat-chip-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M9 12l2 2 4-4"></path></svg>
+            </span>
+            <div><span class="stat-chip-val" id="statTasksLeft">0</span><span class="stat-chip-lbl">Left</span></div>
+          </div>
+          <div class="stat-glass-chip">
+            <span class="stat-chip-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 4-3 6-3 10a4 4 0 0 0 8 0c0-3-2-5-2-7 2 1.5 4 4 4 7.5A7 7 0 1 1 5 12.5C5 8 9 5 12 2Z"></path></svg>
+            </span>
+            <div><span class="stat-chip-val" id="statHabitsDone">0/0</span><span class="stat-chip-lbl">Habits</span></div>
+          </div>
+          <div class="stat-glass-chip">
+            <span class="stat-chip-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.8-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.8L12 3Z"></path></svg>
+            </span>
+            <div><span class="stat-chip-val" id="statTopStreak">0d</span><span class="stat-chip-lbl">Streak</span></div>
+          </div>
+        </div>
+
+        <div class="quote-card stagger-item" id="dailyQuoteCard">
+          <div class="quote-copy">
+            <span class="micro-label">Today's Focus</span>
+            <p class="quote-text" id="dailyQuoteText">Quiet consistency compounds faster than intensity.</p>
+          </div>
+          <div class="quote-ornament" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3Z"></path></svg>
+          </div>
+        </div>
+
+        <hr class="gold-divider stagger-item" aria-hidden="true">
+
+        <div class="section-block stagger-item" id="overdueSection" hidden>
+          <div class="section-header">
+            <h2 class="section-title section-title-overdue">Overdue <em>priority</em></h2>
+            <span class="section-pill pill-overdue" id="overdueCountPill">0</span>
+          </div>
+          <div class="task-list" id="overdueTaskList"></div>
+        </div>
+
+        <div class="section-block stagger-item" id="todayTasksSection">
+          <div class="section-header">
+            <h2 class="section-title" id="todayListHeading">Due <em>today</em></h2>
+            <span class="section-pill" id="todayCountPill">0</span>
+          </div>
+          <div class="task-list" id="todayTaskList"></div>
+        </div>
+
+        <div class="section-block stagger-item" id="completedTodaySection" hidden>
+          <div class="section-header">
+            <h2 class="section-title">Completed <em>today</em></h2>
+            <span class="section-pill" id="completedTodayCountPill">0</span>
+          </div>
+          <div class="task-list" id="completedTodayList"></div>
+        </div>
+
+        <div class="empty-state stagger-item" id="todayEmptyState" hidden>
+          <svg class="empty-svg" viewBox="0 0 160 120" fill="none" aria-hidden="true">
+            <ellipse cx="80" cy="102" rx="54" ry="8" fill="#6D1F2F" fill-opacity="0.14"></ellipse>
+            <rect x="44" y="46" width="54" height="46" rx="14" fill="#FAF3E8" stroke="#8C2F3F" stroke-width="2.2"></rect>
+            <path d="M98 56h10a9 9 0 0 1 0 18H98" stroke="#8C2F3F" stroke-width="2.2" stroke-linecap="round"></path>
+            <ellipse cx="71" cy="46" rx="25" ry="6" fill="#6D1F2F" fill-opacity="0.82"></ellipse>
+            <path d="M60 32c0-6 6-8 6-14M73 30c0-6 6-8 6-14M86 33c0-5 5-7 5-12" stroke="#C9A66B" stroke-width="2.2" stroke-linecap="round"></path>
+          </svg>
+          <h3 class="empty-title">A calm slate for today</h3>
+          <p class="empty-desc">Tap <strong>+</strong> or press <kbd>N</kbd> to add a task.</p>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: HABITS (CSS/SVG Emblem) ================= -->
+      <section class="tab-view" id="view-habits" role="tabpanel" aria-labelledby="tab-habits" hidden>
+        <div class="view-hero-compact stagger-item">
+          <div class="css-emblem-box" aria-hidden="true">
+            <svg class="habit-flame-emblem" id="habitFlameEmblem" viewBox="0 0 100 100" fill="none">
+              <defs>
+                <linearGradient id="habitFlameGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#C45B6A"></stop><stop offset="60%" stop-color="#6D1F2F"></stop><stop offset="100%" stop-color="#4A0F1D"></stop>
+                </linearGradient>
+              </defs>
+              <circle cx="50" cy="52" r="36" stroke="#C9A66B" stroke-opacity="0.4" stroke-width="2"></circle>
+              <path d="M52 16c4 14-12 21-12 34a15 15 0 0 0 30 0c0-10-6-16-7-22 8 6 15 15 15 26a26 26 0 1 1-52 0c0-16 12-27 26-38Z" fill="url(#habitFlameGrad)" stroke="#C9A66B" stroke-width="2.2"></path>
+            </svg>
+          </div>
+          <div class="view-hero-copy">
+            <span class="micro-label">Morning Rituals</span>
+            <h1 class="view-title word-reveal-heading">Daily Habits</h1>
+            <p class="view-subtitle" id="habitsSubtitle">Resets every morning · 0 of 0 done</p>
+            <button type="button" class="pill-btn pill-btn-accent magnetic-btn" id="addHabitBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              <span>Add Habit</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="habit-list stagger-item" id="habitsList"></div>
+
+        <div class="empty-state stagger-item" id="habitsEmptyState" hidden>
+          <svg class="empty-svg" viewBox="0 0 160 120" fill="none" aria-hidden="true">
+            <ellipse cx="80" cy="104" rx="50" ry="7" fill="#6D1F2F" fill-opacity="0.14"></ellipse>
+            <path d="M58 96h44l-5-24H63l-5 24Z" fill="#8C2F3F" fill-opacity="0.85"></path>
+            <path d="M80 72V40" stroke="#7F8F6A" stroke-width="3" stroke-linecap="round"></path>
+            <path d="M80 56c-15 0-22-9-22-20 13 0 22 8 22 20Z" fill="#7F8F6A"></path>
+            <path d="M80 46c15 0 22-9 22-20-13 0-22 8-22 20Z" fill="#9BB082"></path>
+          </svg>
+          <h3 class="empty-title">Plant your first habit</h3>
+          <p class="empty-desc">Tap a habit card anytime to flip and inspect its streak badge.</p>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: ALL TASKS ================= -->
+      <section class="tab-view" id="view-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+        <div class="view-top-row stagger-item">
+          <div>
+            <span class="micro-label">Task Library</span>
+            <h1 class="view-title word-reveal-heading">All Tasks</h1>
+            <p class="view-subtitle" id="allTasksSubtitle">0 total tasks</p>
+          </div>
+          <label class="toggle-chip" for="showCompletedToggle">
+            <input type="checkbox" id="showCompletedToggle" checked>
+            <span>Show done</span>
+          </label>
+        </div>
+
+        <div class="filter-panel stagger-item">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <input type="search" id="taskSearchInput" class="search-input" placeholder="Search tasks..." aria-label="Search tasks">
+          </div>
+
+          <div class="chip-row" role="group" aria-label="Filter by category" id="categoryFilterRow">
+            <button type="button" class="filter-chip is-selected" data-category="All">All</button>
+            <button type="button" class="filter-chip" data-category="Study">Study</button>
+            <button type="button" class="filter-chip" data-category="Home">Home</button>
+            <button type="button" class="filter-chip" data-category="Personal">Personal</button>
+            <button type="button" class="filter-chip" data-category="Other">Other</button>
+          </div>
+
+          <div class="select-row">
+            <label class="select-field"><span class="sr-only">Filter by priority</span>
+              <select id="priorityFilterSelect" aria-label="Filter by priority">
+                <option value="all">All priorities</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option>
+              </select>
+            </label>
+            <label class="select-field"><span class="sr-only">Sort tasks</span>
+              <select id="taskSortSelect" aria-label="Sort tasks">
+                <option value="due-asc">Due date ↑</option><option value="due-desc">Due date ↓</option><option value="priority">Priority</option><option value="created">Newest</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="task-list stagger-item" id="allTasksList"></div>
+
+        <div class="empty-state stagger-item" id="allTasksEmptyState" hidden>
+          <svg class="empty-svg" viewBox="0 0 160 120" fill="none" aria-hidden="true">
+            <ellipse cx="80" cy="102" rx="52" ry="8" fill="#6D1F2F" fill-opacity="0.14"></ellipse>
+            <rect x="44" y="24" width="72" height="72" rx="16" fill="#FAF3E8" stroke="#8C2F3F" stroke-width="2.2"></rect>
+            <path d="M58 46h44M58 62h34M58 78h24" stroke="#C9A66B" stroke-width="3" stroke-linecap="round"></path>
+            <circle cx="110" cy="78" r="14" fill="#6D1F2F"></circle>
+            <path d="M105 78l4 4 7-8" stroke="#FAF3E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <h3 class="empty-title" id="allTasksEmptyTitle">Nothing matches here</h3>
+          <p class="empty-desc" id="allTasksEmptyDesc">Try clearing filters or add a new task with <strong>+</strong>.</p>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: INSIGHTS (CSS/SVG 3D Coin + Lazy JS) ================= -->
+      <section class="tab-view" id="view-insights" role="tabpanel" aria-labelledby="tab-insights" hidden>
+        <div class="view-hero-compact stagger-item">
+          <div class="css-emblem-box" aria-hidden="true">
+            <div class="insights-coin-3d">
+              <div class="coin-inner">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3l2.6 5.3 5.9.8-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.8L12 3Z"></path></svg>
+              </div>
+            </div>
+          </div>
+          <div class="view-hero-copy">
+            <span class="micro-label">Personal Momentum</span>
+            <h1 class="view-title word-reveal-heading">Insights</h1>
+            <p class="view-subtitle" id="insightsSubtitle">Best streak &amp; daily rhythm</p>
+          </div>
+        </div>
+
+        <div class="insights-grid stagger-item">
+          <div class="insight-stat-card"><span class="micro-label">Best Streak</span><div class="hero-number-lg" id="insightBestStreak">0</div><span class="view-subtitle">days running</span></div>
+          <div class="insight-stat-card"><span class="micro-label">Today Rate</span><div class="hero-number-lg" id="insightCompletionPct">0%</div><span class="view-subtitle">tasks &amp; habits</span></div>
+          <div class="insight-stat-card"><span class="micro-label">Tasks Done</span><div class="hero-number-lg" id="insightTotalDone">0</div><span class="view-subtitle">all time</span></div>
+          <div class="insight-stat-card"><span class="micro-label">Focus Blocks</span><div class="hero-number-lg" id="insightFocusCount">0</div><span class="view-subtitle">sessions today</span></div>
+        </div>
+
+        <div class="chart-card stagger-item">
+          <div class="section-header"><h2 class="section-title">7-Day <em>activity</em></h2><span class="micro-label">Completed</span></div>
+          <div class="week-bars" id="insightsWeekBars"></div>
+        </div>
+
+        <div class="chart-card stagger-item">
+          <div class="section-header"><h2 class="section-title">By <em>category</em></h2><span class="micro-label">Tasks</span></div>
+          <div class="cat-breakdown" id="insightsCategoryBars"></div>
+        </div>
+      </section>
+    </main>
+
+    <button type="button" class="fab-btn magnetic-btn" id="fabAddTask" aria-label="Add new task (Ctrl+K or N)" title="Add new task (Ctrl+K or N)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+    </button>
+
+    <div class="undo-toast" id="undoToast" role="status" aria-live="polite" hidden>
+      <span id="undoToastText">Task updated</span>
+      <button type="button" class="undo-toast-btn" id="undoToastBtn">Undo</button>
+    </div>
+
+    <div class="tab-menu-popover" id="tabMenuPopover" role="menu" hidden>
+      <button type="button" class="tab-menu-item" id="menuFocusBtn" role="menuitem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 1.5"></path><path d="M9 2h6"></path></svg>
+        <span>Focus / Pomodoro</span>
+      </button>
+      <button type="button" class="tab-menu-item" id="menuSettingsBtn" role="menuitem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4"></path></svg>
+        <span>Settings &amp; Performance</span>
+      </button>
+      <button type="button" class="tab-menu-item" id="menuBackupBtn" role="menuitem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>
+        <span>Backup JSON</span>
+      </button>
+    </div>
+
+    <nav class="bottom-nav" id="bottomNav" role="tablist" aria-label="Main navigation">
+      <div class="nav-liquid-blob" id="navLiquidBlob" aria-hidden="true"></div>
+      <button type="button" class="nav-tab is-active" id="tab-today" role="tab" aria-selected="true" aria-controls="view-today" data-tab="today">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        <span class="nav-label">Today</span>
+      </button>
+      <button type="button" class="nav-tab" id="tab-habits" role="tab" aria-selected="false" aria-controls="view-habits" data-tab="habits">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c.5 4-3 6-3 10a4 4 0 0 0 8 0c0-3-2-5-2-7 2 1.5 4 4 4 7.5A7 7 0 1 1 5 12.5C5 8 9 5 12 2Z"></path></svg>
+        <span class="nav-label">Habits</span>
+      </button>
+      <button type="button" class="nav-tab" id="tab-tasks" role="tab" aria-selected="false" aria-controls="view-tasks" data-tab="tasks">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 9h8M8 13h6M8 17h4"></path></svg>
+        <span class="nav-label">Tasks</span>
+      </button>
+      <button type="button" class="nav-tab" id="tab-insights" role="tab" aria-selected="false" aria-controls="view-insights" data-tab="insights">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"></path></svg>
+        <span class="nav-label">Insights</span>
+      </button>
+      <button type="button" class="nav-tab" id="tabMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="tabMenuPopover">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="12" cy="19" r="1.5"></circle></svg>
+        <span class="nav-label">Menu</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL 1: Quick-Add / Edit Sheet with Live Preview -->
+  <div class="modal-backdrop" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle" hidden>
+    <div class="sheet-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="taskModalTitle">New Task</h2>
+        <button type="button" class="close-btn" data-close-modal="taskModal" aria-label="Close task dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <form id="taskForm" class="modal-form">
+        <input type="hidden" id="taskEditId">
+        <div class="preview-card-box">
+          <span class="micro-label" style="display:block; margin-bottom:6px;">Live Preview</span>
+          <div id="taskPreviewHost"></div>
+        </div>
+        <div class="field-group">
+          <label for="taskTitleInput" class="field-label">Title</label>
+          <input type="text" id="taskTitleInput" class="text-input" placeholder="e.g., Finish quarterly outline" maxlength="120" required>
+        </div>
+        <div class="field-group">
+          <label for="taskNoteInput" class="field-label">Note (optional)</label>
+          <textarea id="taskNoteInput" class="text-input" rows="2" placeholder="Details or context..." maxlength="300"></textarea>
+        </div>
+        <div class="field-grid">
+          <div class="field-group">
+            <label for="taskDueDateInput" class="field-label">Due Date</label>
+            <input type="date" id="taskDueDateInput" class="text-input">
+          </div>
+          <div class="field-group">
+            <label for="taskRepeatInput" class="field-label">Repeat</label>
+            <select id="taskRepeatInput" class="text-input">
+              <option value="none">None</option><option value="daily">Daily</option><option value="weekly">Weekly</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <span class="field-label">Category</span>
+          <div class="chip-row" id="taskCategoryChips">
+            <button type="button" class="filter-chip is-selected" data-val="Personal">Personal</button>
+            <button type="button" class="filter-chip" data-val="Study">Study</button>
+            <button type="button" class="filter-chip" data-val="Home">Home</button>
+            <button type="button" class="filter-chip" data-val="Other">Other</button>
+          </div>
+          <input type="hidden" id="taskCategoryInput" value="Personal">
+        </div>
+        <div class="field-group">
+          <span class="field-label">Priority</span>
+          <div class="segmented-control" id="taskPriorityChips">
+            <button type="button" class="seg-btn" data-val="low">Low</button>
+            <button type="button" class="seg-btn is-active" data-val="medium">Medium</button>
+            <button type="button" class="seg-btn" data-val="high">High</button>
+          </div>
+          <input type="hidden" id="taskPriorityInput" value="medium">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary btn-danger-text" id="deleteTaskInModalBtn" hidden>Delete</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn-secondary" data-close-modal="taskModal">Cancel</button>
+            <button type="submit" class="btn-primary magnetic-btn" id="saveTaskBtn">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Habit Modal -->
+  <div class="modal-backdrop modal-center" id="habitModal" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle" hidden>
+    <div class="dialog-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="habitModalTitle">New Habit</h2>
+        <button type="button" class="close-btn" data-close-modal="habitModal" aria-label="Close habit dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <form id="habitForm" class="modal-form">
+        <input type="hidden" id="habitEditId">
+        <div class="field-group">
+          <label for="habitTitleInput" class="field-label">Habit Name</label>
+          <input type="text" id="habitTitleInput" class="text-input" placeholder="e.g., Drink water" maxlength="80" required>
+        </div>
+        <div class="field-group">
+          <label for="habitCueInput" class="field-label">Cue (optional)</label>
+          <input type="text" id="habitCueInput" class="text-input" placeholder="e.g., Right after waking up" maxlength="80">
+        </div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="btn-secondary" data-close-modal="habitModal">Cancel</button>
+            <button type="submit" class="btn-primary magnetic-btn">Save Habit</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Settings, Performance Tier & Backup -->
+  <div class="modal-backdrop modal-center" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+    <div class="dialog-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsModalTitle">Settings &amp; Performance</h2>
+        <button type="button" class="close-btn" data-close-modal="settingsModal" aria-label="Close settings dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="modal-body-pad">
+        <div class="field-group">
+          <span class="field-label">Theme</span>
+          <div class="segmented-control" id="themeSelectorGroup">
+            <button type="button" class="seg-btn" data-theme-choice="light">Beige &amp; Burgundy</button>
+            <button type="button" class="seg-btn" data-theme-choice="dark">Wine Noir</button>
+            <button type="button" class="seg-btn" data-theme-choice="auto">Auto</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Performance</span>
+          <div class="segmented-control segmented-5" id="perfSelectorGroup">
+            <button type="button" class="seg-btn" data-perf-mode="auto">Auto</button>
+            <button type="button" class="seg-btn" data-perf-mode="high">High</button>
+            <button type="button" class="seg-btn" data-perf-mode="medium">Med</button>
+            <button type="button" class="seg-btn" data-perf-mode="low">Low</button>
+            <button type="button" class="seg-btn" data-perf-mode="battery">Saver</button>
+          </div>
+          <span style="font-size:0.74rem; color:var(--ink-soft);" id="perfActiveLabel">Active tier: High</span>
+        </div>
+
+        <label class="setting-row" for="soundEffectsToggle">
+          <span>
+            <strong style="display:block; font-size:0.86rem;">Timer Chime Sounds</strong>
+            <span style="font-size:0.74rem; color:var(--ink-soft);">Soft Web Audio chime when focus finishes</span>
+          </span>
+          <input type="checkbox" id="soundEffectsToggle" checked style="width:18px; height:18px; accent-color:var(--burgundy);">
+        </label>
+
+        <div class="field-group">
+          <span class="field-label" id="backupSummaryText">Local Data Backup</span>
+          <div class="field-grid">
+            <button type="button" class="btn-primary magnetic-btn" id="exportJsonBtn">Export JSON</button>
+            <label class="btn-secondary" for="importJsonInput" style="text-align:center; cursor:pointer;">
+              Import JSON
+              <input type="file" id="importJsonInput" accept="application/json,.json" hidden>
+            </label>
+          </div>
+          <p class="backup-feedback" id="backupFeedback" role="status" aria-live="polite" hidden></p>
+        </div>
+
+        <p style="margin:2px 0 0; font-size:0.76rem; color:var(--ink-soft);">
+          Shortcuts: <kbd>Ctrl+K</kbd> or <kbd>N</kbd> Quick Add · <kbd>Enter</kbd> Save · <kbd>Esc</kbd> Close
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="pomo-fallback-overlay" id="pomoFallbackOverlay" hidden>
+    <iframe class="pomo-fallback-frame" id="pomoFallbackFrame" title="DailyZone Focus Timer"></iframe>
+  </div>
+
+  <script src="./js/background.js" defer onerror="this.onerror=null;var s=document.createElement('script');s.src='./background.js';document.head.appendChild(s);"></script>
+  <script src="./js/three-scene.js" defer onerror="this.onerror=null;var s=document.createElement('script');s.src='./three-scene.js';document.head.appendChild(s);"></script>
+  <script src="./js/motion.js" defer onerror="this.onerror=null;var s=document.createElement('script');s.src='./motion.js';document.head.appendChild(s);"></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

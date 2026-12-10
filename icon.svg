@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F3E9DC" />
+      <stop offset="100%" stop-color="#EADBC7" />
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF3E8" />
+      <stop offset="100%" stop-color="#E6D5BF" />
+    </linearGradient>
+    <linearGradient id="burg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8C2F3F" />
+      <stop offset="100%" stop-color="#4A0F1D" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#bg)" />
+  <rect x="24" y="24" width="144" height="144" rx="40" fill="url(#card)" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="2.5" />
+  <circle cx="96" cy="96" r="44" fill="none" stroke="#C9A66B" stroke-opacity="0.35" stroke-width="11" />
+  <path d="M96 52 A44 44 0 1 1 52.3 91" fill="none" stroke="url(#burg)" stroke-width="11" stroke-linecap="round" />
+  <path d="M77 97 L91 111 L117 82" fill="none" stroke="#C9A66B" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

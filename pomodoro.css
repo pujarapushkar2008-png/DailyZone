@@ -1,0 +1,113 @@
+/* ==========================================================================
+   DailyZone — Lightweight Always-Dark "Wine Noir" Pomodoro Window
+   No particles, transform-only sweeping hand, <= 2 shadow layers
+   ========================================================================== */
+:root {
+  --bg: #14070B;
+  --surface: #220F15;
+  --raised: #2E151D;
+  --ink: #F6E9DD;
+  --ink-soft: #C8AAB0;
+  --glow: #B23A4F;
+  --rose: #E07A8A;
+  --gold: #D8B77A;
+  --mode-accent: #B23A4F;
+}
+
+body.mode-short { --mode-accent: #7F8F6A; }
+body.mode-long { --mode-accent: #C9A66B; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; min-height: 100%;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: radial-gradient(circle at 50% 25%, #2B1018 0%, #14070B 78%);
+  color: var(--ink);
+}
+body { display: flex; justify-content: center; align-items: center; min-height: 100dvh; overflow-x: hidden; }
+
+.pomo-shell {
+  width: 100%; max-width: 390px; padding: 16px 18px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+
+.pomo-header { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.pomo-brand { display: flex; align-items: center; gap: 8px; }
+.pomo-crest { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, var(--gold), var(--glow)); }
+.pomo-title { font-family: 'Fraunces', Georgia, serif; font-size: 1.08rem; font-weight: 700; }
+
+.pomo-return-btn {
+  border: 1px solid rgba(224, 122, 138, 0.28); border-radius: 999px;
+  padding: 6px 12px; background: var(--raised); color: var(--ink);
+  font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+
+.pomo-mode-tabs {
+  width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+  padding: 4px; border-radius: 16px; background: var(--surface); border: 1px solid rgba(224, 122, 138, 0.16);
+}
+.pomo-tab {
+  border: none; border-radius: 12px; padding: 8px 6px; background: transparent;
+  color: var(--ink-soft); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+}
+.pomo-tab.is-active { background: linear-gradient(135deg, var(--mode-accent), #4A0F1D); color: #FAF3E8; }
+
+.dial-stage { position: relative; width: 220px; height: 220px; display: grid; place-items: center; }
+
+.dial-bezel {
+  position: relative; width: 214px; height: 214px; border-radius: 50%; padding: 8px;
+  background: linear-gradient(145deg, #351822, #1A0A0F);
+  border: 1.5px solid rgba(216, 183, 122, 0.44);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.68), 0 0 28px rgba(178, 58, 79, 0.34);
+  display: grid; place-items: center;
+}
+
+.dial-svg { width: 100%; height: 100%; overflow: visible; }
+.dial-track { stroke: rgba(246, 233, 221, 0.10); }
+.dial-hand-group { transform-origin: 110px 110px; }
+
+.dial-center {
+  position: absolute; inset: 28px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #341720, #19090E);
+  border: 1px solid rgba(224, 122, 138, 0.20);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+
+.dial-mode-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.14em; color: var(--gold); }
+.dial-time { font-family: 'Fraunces', Georgia, serif; font-size: 2.7rem; font-weight: 700; line-height: 1.05; margin: 4px 0 2px; }
+.dial-sub { font-size: 0.75rem; color: var(--ink-soft); }
+
+.session-dots-row { display: flex; gap: 10px; }
+.session-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(246, 233, 221, 0.16); border: 1px solid rgba(216, 183, 122, 0.35);
+}
+.session-dot.is-filled { background: var(--gold); }
+
+.linked-task-box { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+.micro-lbl { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); }
+.pomo-select {
+  width: 100%; padding: 9px 11px; border-radius: 13px;
+  border: 1px solid rgba(224, 122, 138, 0.24); background: var(--surface); color: var(--ink); font-size: 0.85rem;
+}
+
+.pomo-controls { width: 100%; display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; }
+.pomo-btn-primary, .pomo-btn-secondary { border-radius: 14px; padding: 11px 16px; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+.pomo-btn-primary {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(135deg, var(--mode-accent), #4A0F1D); color: #FAF3E8;
+  box-shadow: 0 10px 22px rgba(178, 58, 79, 0.35);
+}
+.pomo-btn-secondary { border: 1px solid rgba(224, 122, 138, 0.22); background: var(--raised); color: var(--ink); }
+
+.presets-drawer {
+  width: 100%; border-radius: 14px; padding: 9px 12px;
+  background: rgba(34, 15, 21, 0.78); border: 1px solid rgba(224, 122, 138, 0.14); font-size: 0.78rem;
+}
+.presets-drawer summary { cursor: pointer; font-weight: 600; color: var(--ink-soft); }
+.presets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.presets-grid label { display: flex; flex-direction: column; gap: 4px; color: var(--ink-soft); font-size: 0.72rem; }
+.presets-grid input {
+  width: 100%; padding: 6px 8px; border-radius: 9px;
+  border: 1px solid rgba(224, 122, 138, 0.22); background: #14070B; color: var(--ink); font-weight: 600;
+}

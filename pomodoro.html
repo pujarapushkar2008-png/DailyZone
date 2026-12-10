@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14070B">
+  <title>DailyZone · Focus Timer</title>
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="./pomodoro.css">
+</head>
+<body class="mode-focus">
+  <main class="pomo-shell">
+    <header class="pomo-header">
+      <div class="pomo-brand">
+        <span class="pomo-crest" aria-hidden="true"></span>
+        <span class="pomo-title">Wine Noir Focus</span>
+      </div>
+      <button type="button" class="pomo-return-btn" id="pomoReturnBtn" aria-label="Return to DailyZone">
+        <span>Return</span>
+      </button>
+    </header>
+
+    <div class="pomo-mode-tabs" role="tablist" aria-label="Timer mode">
+      <button type="button" class="pomo-tab is-active" data-mode="focus" role="tab" aria-selected="true">Focus</button>
+      <button type="button" class="pomo-tab" data-mode="short" role="tab" aria-selected="false">Short Break</button>
+      <button type="button" class="pomo-tab" data-mode="long" role="tab" aria-selected="false">Long Break</button>
+    </div>
+
+    <section class="dial-stage" aria-live="off">
+      <div class="dial-bezel">
+        <svg class="dial-svg" viewBox="0 0 220 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="pomoGradFocus" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#E07A8A"></stop>
+              <stop offset="55%" stop-color="#B23A4F"></stop>
+              <stop offset="100%" stop-color="#D8B77A"></stop>
+            </linearGradient>
+          </defs>
+          <circle class="dial-track" cx="110" cy="110" r="88" stroke-width="12" fill="none"></circle>
+          <circle class="dial-progress" id="pomoProgressCircle" cx="110" cy="110" r="88" stroke="url(#pomoGradFocus)" stroke-width="12" stroke-linecap="round" fill="none" stroke-dasharray="552.92" stroke-dashoffset="0" transform="rotate(-90 110 110)"></circle>
+          <g class="dial-hand-group" id="pomoHandGroup">
+            <line x1="110" y1="110" x2="110" y2="26" stroke="#D8B77A" stroke-width="2.6" stroke-linecap="round"></line>
+            <circle cx="110" cy="24" r="5.5" fill="#D8B77A"></circle>
+          </g>
+        </svg>
+
+        <div class="dial-center">
+          <span class="dial-mode-label" id="pomoModeLabel">DEEP FOCUS</span>
+          <span class="dial-time" id="pomoTimeText">25:00</span>
+          <span class="dial-sub" id="pomoSubText">Ready</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="session-dots-row" id="sessionDotsRow" aria-label="4 focus sessions cycle">
+      <span class="session-dot"></span>
+      <span class="session-dot"></span>
+      <span class="session-dot"></span>
+      <span class="session-dot"></span>
+    </div>
+
+    <div class="linked-task-box">
+      <label for="linkedTaskSelect" class="micro-lbl">Linked Task</label>
+      <select id="linkedTaskSelect" class="pomo-select">
+        <option value="">No specific task linked</option>
+      </select>
+    </div>
+
+    <div class="pomo-controls">
+      <button type="button" class="pomo-btn-primary" id="pomoStartBtn">Start</button>
+      <button type="button" class="pomo-btn-secondary" id="pomoResetBtn">Reset</button>
+    </div>
+
+    <details class="presets-drawer">
+      <summary>Edit Timer Presets (min)</summary>
+      <div class="presets-grid">
+        <label><span>Focus</span><input type="number" id="presetFocusInput" min="1" max="120" value="25"></label>
+        <label><span>Short</span><input type="number" id="presetShortInput" min="1" max="45" value="5"></label>
+        <label><span>Long</span><input type="number" id="presetLongInput" min="1" max="60" value="15"></label>
+      </div>
+    </details>
+  </main>
+
+  <script src="./pomodoro.js"></script>
+</body>
+</html>
